@@ -56,14 +56,14 @@ This operation is idempotent — adding the same resource ID twice has no effect
 
 The service returns one of two shapes depending on the endpoint:
 
-<Columns cols={2}>
+<CardGroup cols={2}>
   <Card title="Indicator" icon="layer-group">
     Returned by single-resource endpoints (`GET /indicators/{id}`). The `domain` field is a **fully populated domain object** containing name, color, image, icon, and subdomains.
   </Card>
   <Card title="SimpleIndicator" icon="list">
     Returned by list endpoints (`GET /indicators/`, `GET /domains/{id}/indicators`). The `domain` field is a **bare ObjectId string** to reduce payload size.
   </Card>
-</Columns>
+</CardGroup>
 
 ```json
 // Indicator (full)
