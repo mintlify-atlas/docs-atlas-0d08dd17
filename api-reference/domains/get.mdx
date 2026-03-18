@@ -1,0 +1,84 @@
+---
+title: Get domain
+description: Retrieve a single domain by its ID.
+---
+
+## Endpoint
+
+```
+GET /domains/{domain_id}
+```
+
+Returns a single `Domain` object.
+
+## Path parameters
+
+<ParamField path="domain_id" type="string" required>
+  ObjectId string of the domain. Returns `400` if the value is not a valid ObjectId format.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string" required>
+  ObjectId string uniquely identifying the domain.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Display name of the domain.
+</ResponseField>
+
+<ResponseField name="color" type="string" required>
+  CSS color associated with the domain (e.g., `"#3B82F6"` or `"blue"`).
+</ResponseField>
+
+<ResponseField name="image" type="string">
+  URL to the domain's banner or representative image. Empty string if not set.
+</ResponseField>
+
+<ResponseField name="icon" type="string">
+  URL to the domain's icon image. Empty string if not set.
+</ResponseField>
+
+<ResponseField name="subdomains" type="string[]" required>
+  Ordered list of subdomain names that belong to this domain.
+</ResponseField>
+
+## Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `domain_id` is not a valid ObjectId format |
+| `404` | No domain with the given ID exists |
+
+## Examples
+
+<CodeGroup>
+
+```bash curl
+curl --request GET \
+  --url 'http://localhost:8080/domains/64a1f2b3c4d5e6f7a8b9c0a1'
+```
+
+```python Python (httpx)
+import httpx
+
+domain_id = "64a1f2b3c4d5e6f7a8b9c0a1"
+response = httpx.get(f"http://localhost:8080/domains/{domain_id}")
+response.raise_for_status()
+domain = response.json()
+```
+
+</CodeGroup>
+
+### Sample response
+
+```json 200
+{
+  "id": "64a1f2b3c4d5e6f7a8b9c0a1",
+  "name": "Tourism flows",
+  "color": "#3B82F6",
+  "image": "https://cdn.example.com/domains/tourism-flows.jpg",
+  "icon": "https://cdn.example.com/icons/tourism-flows.svg",
+  "subdomains": ["Visitor volume", "Visitor spending", "Visitor origin"]
+}
+```

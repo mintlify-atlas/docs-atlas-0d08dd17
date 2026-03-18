@@ -1,0 +1,86 @@
+---
+title: Introduction
+description: A FastAPI microservice for managing tourism indicators organized by domains and subdomains.
+---
+
+# Indicator Service
+
+The Indicator Service is a high-performance REST API microservice built with FastAPI, MongoDB, and Redis. It provides comprehensive management of tourism indicators organized in a domain/subdomain hierarchy, with real-time data ingestion via RabbitMQ.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get the service running locally in minutes
+  </Card>
+  <Card title="Architecture" icon="diagram-project" href="/architecture">
+    Understand the system design and components
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    Explore all available endpoints
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/environment-variables">
+    Configure the service for your environment
+  </Card>
+</CardGroup>
+
+## What is the Indicator Service?
+
+The Indicator Service manages **tourism performance indicators** — quantitative and qualitative metrics organized by domain (e.g., Accommodation, Transport) and subdomain (e.g., Hotels, Airlines). It handles the full lifecycle of each indicator:
+
+- **Storage** — Persists indicator definitions and time-series data in MongoDB
+- **Ingestion** — Consumes data segments from external producers via RabbitMQ
+- **Caching** — Serves frequently requested data from Redis with smart cache population
+- **Aggregation** — Computes statistics and aggregates data across configurable time windows
+- **Export** — Generates PNG chart images using Plotly
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Domain hierarchy" icon="sitemap">
+    Organize indicators under domains and subdomains with full CRUD support
+  </Card>
+  <Card title="Time-series data" icon="chart-line">
+    Store and query time-series data points with flexible aggregation methods
+  </Card>
+  <Card title="Smart caching" icon="bolt">
+    Redis-backed cache with miss-threshold promotion and automatic invalidation
+  </Card>
+  <Card title="Message queue ingestion" icon="inbox">
+    Asynchronous data ingestion from RabbitMQ producers
+  </Card>
+  <Card title="Rich statistics" icon="calculator">
+    Descriptive statistics including mean, median, percentiles, and trend analysis
+  </Card>
+  <Card title="Chart export" icon="image">
+    Export indicator charts as PNG images using Plotly and Kaleido
+  </Card>
+  <Card title="Annotations" icon="note-sticky">
+    Attach contextual notes and annotations to any indicator
+  </Card>
+  <Card title="Full-text search" icon="magnifying-glass">
+    Search indicators by name with domain, subdomain, and governance filters
+  </Card>
+</CardGroup>
+
+## Technology stack
+
+| Component | Technology |
+|-----------|-----------|
+| API framework | FastAPI 0.116+ |
+| Database | MongoDB (via Motor async driver) |
+| Cache | Redis 6+ |
+| Message queue | RabbitMQ (via aio-pika) |
+| Data validation | Pydantic v2 |
+| Chart generation | Plotly + Kaleido |
+| Runtime | Python 3.11+, Uvicorn |
+
+## Service endpoints at a glance
+
+| Resource | Base path |
+|----------|-----------|
+| Indicators | `/indicators/` |
+| Domains | `/domains/` |
+| Data points | `/indicators/{id}/data` |
+| Statistics | `/indicators/{id}/statistics` |
+| Annotations | `/indicators/{id}/annotations` |
+| Chart export | `/indicators/{id}/export/image` |
+| Health check | `/health/` |

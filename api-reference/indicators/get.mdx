@@ -1,0 +1,374 @@
+---
+title: Get indicator
+description: Retrieve a single indicator by ID, along with related count and filter endpoints for domains and subdomains.
+---
+
+## Get indicator by ID
+
+```
+GET /indicators/{indicator_id}
+```
+
+Returns a full `Indicator` object with the `domain` field populated as a complete object.
+
+### Path parameters
+
+<ParamField path="indicator_id" type="string" required>
+  ObjectId string of the indicator. Returns `400` if not a valid ObjectId.
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="string" required>
+  ObjectId string of the indicator.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Display name.
+</ResponseField>
+
+<ResponseField name="periodicity" type="string" required>
+  Measurement frequency.
+</ResponseField>
+
+<ResponseField name="favourites" type="integer" required>
+  Favourite count.
+</ResponseField>
+
+<ResponseField name="governance" type="boolean" required>
+  Governance classification flag.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Longer description. `null` if not set.
+</ResponseField>
+
+<ResponseField name="font" type="string">
+  Data source attribution. `null` if not set.
+</ResponseField>
+
+<ResponseField name="scale" type="string">
+  Measurement scale. `null` if not set.
+</ResponseField>
+
+<ResponseField name="unit" type="string">
+  Unit of measurement. `null` if not set.
+</ResponseField>
+
+<ResponseField name="carrying_capacity" type="string">
+  Carrying capacity description. `null` if not set.
+</ResponseField>
+
+<ResponseField name="domain" type="object" required>
+  Populated domain object.
+  <Expandable title="Domain properties">
+    <ResponseField name="id" type="string" required>
+      ObjectId string of the domain.
+    </ResponseField>
+    <ResponseField name="name" type="string" required>
+      Display name of the domain.
+    </ResponseField>
+    <ResponseField name="color" type="string" required>
+      Hex color code.
+    </ResponseField>
+    <ResponseField name="image" type="string">
+      Optional image URL.
+    </ResponseField>
+    <ResponseField name="icon" type="string">
+      Optional icon identifier.
+    </ResponseField>
+    <ResponseField name="subdomains" type="string[]" required>
+      List of subdomain names.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="subdomain" type="string" required>
+  Subdomain name.
+</ResponseField>
+
+<ResponseField name="resources" type="string[]" required>
+  Array of resource ID strings linked to this indicator.
+</ResponseField>
+
+### Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `indicator_id` is not a valid ObjectId format |
+| `404` | No indicator with the given ID exists |
+
+### Examples
+
+<CodeGroup>
+
+```bash curl
+curl --request GET \
+  --url 'http://localhost:8080/indicators/64a1f2b3c4d5e6f7a8b9c0d1'
+```
+
+```python Python (httpx)
+import httpx
+
+indicator_id = "64a1f2b3c4d5e6f7a8b9c0d1"
+response = httpx.get(f"http://localhost:8080/indicators/{indicator_id}")
+response.raise_for_status()
+indicator = response.json()
+```
+
+</CodeGroup>
+
+#### Sample response
+
+```json 200
+{
+  "id": "64a1f2b3c4d5e6f7a8b9c0d1",
+  "name": "Annual tourist arrivals",
+  "periodicity": "annual",
+  "favourites": 42,
+  "governance": false,
+  "description": "Total number of tourist arrivals recorded each year.",
+  "font": "National Tourism Board",
+  "scale": "national",
+  "unit": "persons",
+  "carrying_capacity": null,
+  "domain": {
+    "id": "64a1f2b3c4d5e6f7a8b9c0a1",
+    "name": "Tourism flows",
+    "color": "#3B82F6",
+    "image": "",
+    "icon": "",
+    "subdomains": ["Visitor volume", "Visitor spending", "Visitor origin"]
+  },
+  "subdomain": "Visitor volume",
+  "resources": [
+    "64a1f2b3c4d5e6f7a8b9c0b2"
+  ]
+}
+```
+
+---
+
+## Get total indicator count
+
+```
+GET /indicators/count
+```
+
+Returns the total number of non-deleted indicators as an integer.
+
+### Response
+
+An integer.
+
+```json 200
+157
+```
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request GET \
+  --url 'http://localhost:8080/indicators/count'
+```
+
+```python Python (httpx)
+import httpx
+
+response = httpx.get("http://localhost:8080/indicators/count")
+response.raise_for_status()
+total = response.json()  # integer
+```
+
+</CodeGroup>
+
+---
+
+## List indicators by domain
+
+```
+GET /indicators/domain/{domain_id}/
+```
+
+Returns a paginated list of `SimpleIndicator` objects belonging to the given domain. Supports the same `skip`, `limit`, `sort_by`, `sort_order`, and `governance_filter` query parameters as [list indicators](/api-reference/indicators/list).
+
+### Path parameters
+
+<ParamField path="domain_id" type="string" required>
+  ObjectId string of the domain. Returns `400` if not a valid ObjectId.
+</ParamField>
+
+### Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `domain_id` is not a valid ObjectId format |
+| `404` | Domain with the given ID does not exist |
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request GET \
+  --url 'http://localhost:8080/indicators/domain/64a1f2b3c4d5e6f7a8b9c0a1/?limit=20&sort_by=favourites&sort_order=desc'
+```
+
+```python Python (httpx)
+import httpx
+
+domain_id = "64a1f2b3c4d5e6f7a8b9c0a1"
+response = httpx.get(
+    f"http://localhost:8080/indicators/domain/{domain_id}/",
+    params={"limit": 20, "sort_by": "favourites", "sort_order": "desc"},
+)
+response.raise_for_status()
+indicators = response.json()
+```
+
+</CodeGroup>
+
+---
+
+## Get indicator count by domain
+
+```
+GET /indicators/domain/{domain_id}/count
+```
+
+Returns the number of indicators in a domain as an integer. Accepts an optional `governance_filter` boolean query parameter.
+
+### Path parameters
+
+<ParamField path="domain_id" type="string" required>
+  ObjectId string of the domain.
+</ParamField>
+
+### Query parameters
+
+<ParamField query="governance_filter" type="boolean">
+  When provided, counts only indicators with the matching governance value.
+</ParamField>
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request GET \
+  --url 'http://localhost:8080/indicators/domain/64a1f2b3c4d5e6f7a8b9c0a1/count'
+```
+
+```python Python (httpx)
+import httpx
+
+domain_id = "64a1f2b3c4d5e6f7a8b9c0a1"
+response = httpx.get(
+    f"http://localhost:8080/indicators/domain/{domain_id}/count"
+)
+response.raise_for_status()
+count = response.json()  # integer
+```
+
+</CodeGroup>
+
+---
+
+## List indicators by subdomain
+
+```
+GET /indicators/domain/{domain_id}/subdomain/{subdomain_name}/
+```
+
+Returns a paginated list of `SimpleIndicator` objects within a specific subdomain. Supports the same pagination and filter query parameters as [list indicators](/api-reference/indicators/list).
+
+### Path parameters
+
+<ParamField path="domain_id" type="string" required>
+  ObjectId string of the domain.
+</ParamField>
+
+<ParamField path="subdomain_name" type="string" required>
+  Name of the subdomain to filter by.
+</ParamField>
+
+### Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `domain_id` is not a valid ObjectId format |
+| `404` | Domain or subdomain does not exist |
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request GET \
+  --url 'http://localhost:8080/indicators/domain/64a1f2b3c4d5e6f7a8b9c0a1/subdomain/Visitor%20volume/'
+```
+
+```python Python (httpx)
+import httpx
+
+domain_id = "64a1f2b3c4d5e6f7a8b9c0a1"
+subdomain = "Visitor volume"
+response = httpx.get(
+    f"http://localhost:8080/indicators/domain/{domain_id}/subdomain/{subdomain}/"
+)
+response.raise_for_status()
+indicators = response.json()
+```
+
+</CodeGroup>
+
+---
+
+## Get indicator count by subdomain
+
+```
+GET /indicators/domain/{domain_id}/subdomain/{subdomain_name}/count
+```
+
+Returns the number of indicators in a subdomain as an integer. Accepts an optional `governance_filter` boolean query parameter.
+
+### Path parameters
+
+<ParamField path="domain_id" type="string" required>
+  ObjectId string of the domain.
+</ParamField>
+
+<ParamField path="subdomain_name" type="string" required>
+  Name of the subdomain.
+</ParamField>
+
+### Query parameters
+
+<ParamField query="governance_filter" type="boolean">
+  When provided, counts only indicators with the matching governance value.
+</ParamField>
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request GET \
+  --url 'http://localhost:8080/indicators/domain/64a1f2b3c4d5e6f7a8b9c0a1/subdomain/Visitor%20volume/count'
+```
+
+```python Python (httpx)
+import httpx
+
+domain_id = "64a1f2b3c4d5e6f7a8b9c0a1"
+subdomain = "Visitor volume"
+response = httpx.get(
+    f"http://localhost:8080/indicators/domain/{domain_id}/subdomain/{subdomain}/count"
+)
+response.raise_for_status()
+count = response.json()  # integer
+```
+
+</CodeGroup>

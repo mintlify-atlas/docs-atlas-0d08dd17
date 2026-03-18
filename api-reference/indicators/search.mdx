@@ -1,0 +1,267 @@
+---
+title: Search indicators
+description: Full-text search across indicator names, descriptions, and subdomains with relevance scoring and optional filters.
+---
+
+## Endpoint
+
+```
+GET /indicators/search
+```
+
+Searches indicators by matching the query string against the `name`, `description`, and `subdomain` fields using case-insensitive word-based matching. Results are scored by relevance and can be further narrowed with domain, subdomain, and governance filters.
+
+### Relevance scoring
+
+Each match is assigned a score based on where the query terms appear:
+
+| Match type | Score per word |
+|------------|----------------|
+| Exact word match in `name` | 10.0 |
+| Partial match in `name` | 5.0 |
+| Exact word match in `subdomain` | 3.0 |
+| Exact word match in `description` | 2.0 |
+| Partial match in `subdomain` | 1.5 |
+| Partial match in `description` | 1.0 |
+
+Matching multiple query words adds a bonus proportional to the fraction of words matched. When `sort_by` is `relevance` or an unrecognised field, results are sorted by score descending. For recognised fields (`name`, `periodicity`, `favourites`), results are sorted by the specified field.
+
+<Note>
+  The query string must be at least 2 characters long. An empty or single-character query returns an empty array.
+</Note>
+
+## Query parameters
+
+<ParamField query="q" type="string" required>
+  Search query text. Minimum 2 characters. Multiple words are matched independently — indicators matching any word are returned.
+</ParamField>
+
+<ParamField query="skip" type="integer" default="0">
+  Number of results to skip. Minimum: `0`.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="10">
+  Maximum number of results to return. Minimum: `1`. Maximum: `20`.
+</ParamField>
+
+<ParamField query="sort_by" type="string" default="name">
+  Field to sort by. Accepted values: `name`, `periodicity`, `favourites`, `relevance`. Use `relevance` to order by best match score.
+</ParamField>
+
+<ParamField query="sort_order" type="string" default="asc">
+  Sort direction for field-based sorting. Accepted values: `asc`, `desc`. Ignored when `sort_by` is `relevance`.
+</ParamField>
+
+<ParamField query="governance_filter" type="boolean">
+  When provided, filters results to indicators where `governance` matches the given value.
+</ParamField>
+
+<ParamField query="domain_filter" type="string">
+  ObjectId string of a domain. When provided, limits results to indicators belonging to that domain.
+</ParamField>
+
+<ParamField query="subdomain_filter" type="string">
+  Subdomain name. When provided, limits results to indicators within that subdomain.
+</ParamField>
+
+## Response
+
+Returns an array of full `Indicator` objects. Each object has the `domain` field populated as a complete domain object (not just an ID).
+
+<ResponseField name="[]" type="object[]">
+  <Expandable title="Indicator properties">
+    <ResponseField name="id" type="string" required>
+      ObjectId string of the indicator.
+    </ResponseField>
+    <ResponseField name="name" type="string" required>
+      Display name.
+    </ResponseField>
+    <ResponseField name="periodicity" type="string" required>
+      Measurement frequency.
+    </ResponseField>
+    <ResponseField name="favourites" type="integer" required>
+      Favourite count.
+    </ResponseField>
+    <ResponseField name="governance" type="boolean" required>
+      Governance classification flag.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Longer description. `null` if not set.
+    </ResponseField>
+    <ResponseField name="font" type="string">
+      Data source attribution. `null` if not set.
+    </ResponseField>
+    <ResponseField name="scale" type="string">
+      Measurement scale. `null` if not set.
+    </ResponseField>
+    <ResponseField name="unit" type="string">
+      Unit of measurement. `null` if not set.
+    </ResponseField>
+    <ResponseField name="carrying_capacity" type="string">
+      Carrying capacity description. `null` if not set.
+    </ResponseField>
+    <ResponseField name="domain" type="object" required>
+      Populated domain object.
+      <Expandable title="Domain properties">
+        <ResponseField name="id" type="string" required>
+          ObjectId string of the domain.
+        </ResponseField>
+        <ResponseField name="name" type="string" required>
+          Display name of the domain.
+        </ResponseField>
+        <ResponseField name="color" type="string" required>
+          Hex color code.
+        </ResponseField>
+        <ResponseField name="image" type="string">
+          Optional image URL.
+        </ResponseField>
+        <ResponseField name="icon" type="string">
+          Optional icon identifier.
+        </ResponseField>
+        <ResponseField name="subdomains" type="string[]" required>
+          List of subdomain names.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="subdomain" type="string" required>
+      Subdomain name.
+    </ResponseField>
+    <ResponseField name="resources" type="string[]" required>
+      Array of linked resource ID strings.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Examples
+
+Basic text search:
+
+<CodeGroup>
+
+```bash curl
+curl --request GET \
+  --url 'http://localhost:8080/indicators/search?q=tourist+arrivals'
+```
+
+```python Python (httpx)
+import httpx
+
+response = httpx.get(
+    "http://localhost:8080/indicators/search",
+    params={"q": "tourist arrivals"},
+)
+response.raise_for_status()
+results = response.json()
+```
+
+</CodeGroup>
+
+Search filtered by domain and governance, sorted by relevance:
+
+<CodeGroup>
+
+```bash curl
+curl --request GET \
+  --url 'http://localhost:8080/indicators/search?q=carbon+emissions&domain_filter=64a1f2b3c4d5e6f7a8b9c0a2&governance_filter=true&sort_by=relevance&limit=5'
+```
+
+```python Python (httpx)
+import httpx
+
+response = httpx.get(
+    "http://localhost:8080/indicators/search",
+    params={
+        "q": "carbon emissions",
+        "domain_filter": "64a1f2b3c4d5e6f7a8b9c0a2",
+        "governance_filter": "true",
+        "sort_by": "relevance",
+        "limit": 5,
+    },
+)
+response.raise_for_status()
+results = response.json()
+```
+
+</CodeGroup>
+
+Search within a subdomain with pagination:
+
+<CodeGroup>
+
+```bash curl
+curl --request GET \
+  --url 'http://localhost:8080/indicators/search?q=visitor&subdomain_filter=Visitor%20volume&skip=0&limit=10&sort_by=favourites&sort_order=desc'
+```
+
+```python Python (httpx)
+import httpx
+
+response = httpx.get(
+    "http://localhost:8080/indicators/search",
+    params={
+        "q": "visitor",
+        "subdomain_filter": "Visitor volume",
+        "skip": 0,
+        "limit": 10,
+        "sort_by": "favourites",
+        "sort_order": "desc",
+    },
+)
+response.raise_for_status()
+results = response.json()
+```
+
+</CodeGroup>
+
+### Sample response
+
+```json 200
+[
+  {
+    "id": "64a1f2b3c4d5e6f7a8b9c0d1",
+    "name": "Annual tourist arrivals",
+    "periodicity": "annual",
+    "favourites": 42,
+    "governance": false,
+    "description": "Total number of tourist arrivals recorded each year.",
+    "font": "National Tourism Board",
+    "scale": "national",
+    "unit": "persons",
+    "carrying_capacity": null,
+    "domain": {
+      "id": "64a1f2b3c4d5e6f7a8b9c0a1",
+      "name": "Tourism flows",
+      "color": "#3B82F6",
+      "image": "",
+      "icon": "",
+      "subdomains": ["Visitor volume", "Visitor spending", "Visitor origin"]
+    },
+    "subdomain": "Visitor volume",
+    "resources": [
+      "64a1f2b3c4d5e6f7a8b9c0b2"
+    ]
+  },
+  {
+    "id": "64a1f2b3c4d5e6f7a8b9c0d3",
+    "name": "Monthly tourist departures",
+    "periodicity": "monthly",
+    "favourites": 8,
+    "governance": false,
+    "description": null,
+    "font": null,
+    "scale": null,
+    "unit": "persons",
+    "carrying_capacity": null,
+    "domain": {
+      "id": "64a1f2b3c4d5e6f7a8b9c0a1",
+      "name": "Tourism flows",
+      "color": "#3B82F6",
+      "image": "",
+      "icon": "",
+      "subdomains": ["Visitor volume", "Visitor spending", "Visitor origin"]
+    },
+    "subdomain": "Visitor volume",
+    "resources": []
+  }
+]
+```

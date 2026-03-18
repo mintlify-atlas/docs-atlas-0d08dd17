@@ -1,80 +1,236 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get the Indicator Service running locally in under five minutes.
 ---
 
-## Get started in three steps
+This guide walks you through cloning the repository, configuring your environment, and making your first API calls against a fully running stack.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Prerequisites">
+    Make sure the following tools are installed before you begin:
 
-### Step 1: Set up your local environment
+    - [Docker](https://docs.docker.com/get-docker/) 24+
+    - [Docker Compose](https://docs.docker.com/compose/install/) v2 (ships with Docker Desktop)
+    - [Python 3.11+](https://www.python.org/downloads/) (only needed if you want to run scripts or the Python examples below)
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    Verify Docker Compose is available:
 
-### Step 2: Deploy your changes
+    ```bash
+    docker compose version
+    ```
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/your-org/indicator-service.git
+    cd indicator-service
+    ```
+  </Step>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+  <Step title="Create your environment file">
+    Copy the example environment file and edit it if needed:
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash
+    cp .env.example .env
+    ```
 
-### Step 3: Go live
+    The default `.env.example` contains:
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    ```bash .env.example
+    ORIGINS=http://localhost,http://localhost:5173
+    ```
 
-## Next steps
+    `ORIGINS` is a comma-separated list of allowed CORS origins. Add any additional frontend URLs here. All other service URLs (MongoDB, Redis, RabbitMQ) are wired together automatically through Docker Compose.
 
-Now that you have your docs running, explore these key features:
+    <Note>
+      The `docker-compose.override.yml` file automatically injects `RABBITMQ_URL`, port bindings, and the RabbitMQ service when you run `docker compose up`, so no extra configuration is needed for local development.
+    </Note>
+  </Step>
 
-<CardGroup cols={2}>
+  <Step title="Start all services">
+    ```bash
+    docker compose up
+    ```
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+    Docker Compose builds the application image and starts four services:
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+    | Service | Container name | Purpose |
+    |---|---|---|
+    | `indicator-service` | `indicator-service` | FastAPI application on port 8080 |
+    | `indicators-mongo` | `indicators-mongo` | MongoDB data store |
+    | `indicators-redis` | `indicators-redis` | Redis cache |
+    | `rabbitmq` | `indicator-rabbitmq` | Message broker (AMQP on 5672, management UI on 15674) |
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    The service waits for MongoDB to pass its health check before starting, so first-boot may take 15–30 seconds.
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    <Tip>
+      Run `docker compose up --build` after modifying `requirements.txt` to rebuild the application image. For code changes alone, the `develop.watch` configuration in `docker-compose.yml` syncs `./app` into the container automatically without a rebuild.
+    </Tip>
+  </Step>
 
-</CardGroup>
+  <Step title="Verify the service is running">
+    Once the container is healthy, ping the health endpoint:
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+    <CodeGroup>
+
+    ```bash curl
+    curl http://localhost:8080/health/
+    ```
+
+    ```python httpx
+    import httpx
+
+    response = httpx.get("http://localhost:8080/health/")
+    print(response.json())
+    ```
+
+    </CodeGroup>
+
+    Expected response:
+
+    ```json
+    {"message": "Hello from indicator service!"}
+    ```
+
+    <Note>
+      The Docker health check (`curl -f http://localhost:8080/health/`) runs every 10 seconds with a 5-second timeout. Wait for `indicator-service` to show `healthy` in `docker ps` before proceeding.
+    </Note>
+  </Step>
+
+  <Step title="Create a domain">
+    Indicators are organized under domains and subdomains. Create a domain first:
+
+    <CodeGroup>
+
+    ```bash curl
+    curl -s -X POST http://localhost:8080/domains/ \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "Environment",
+        "color": "#22c55e",
+        "subdomains": ["Air Quality", "Water", "Biodiversity"]
+      }'
+    ```
+
+    ```python httpx
+    import httpx
+
+    client = httpx.Client(base_url="http://localhost:8080")
+
+    domain = client.post("/domains/", json={
+        "name": "Environment",
+        "color": "#22c55e",
+        "subdomains": ["Air Quality", "Water", "Biodiversity"]
+    }).json()
+
+    print(domain["id"])  # save this for the next step
+    ```
+
+    </CodeGroup>
+
+    The response includes the new domain's `id`. Copy it — you need it in the next step.
+
+    ```json
+    {
+      "id": "6657a1f3e4b0c2a1d3f8e901",
+      "name": "Environment",
+      "color": "#22c55e",
+      "image": "",
+      "icon": "",
+      "subdomains": ["Air Quality", "Water", "Biodiversity"]
+    }
+    ```
+  </Step>
+
+  <Step title="Create an indicator">
+    Create an indicator under the domain and one of its subdomains. Replace `<domain_id>` with the `id` from the previous step:
+
+    <CodeGroup>
+
+    ```bash curl
+    curl -s -X POST http://localhost:8080/indicators/<domain_id>/Air%20Quality/ \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "PM2.5 Concentration",
+        "periodicity": "daily",
+        "favourites": 0,
+        "governance": false,
+        "description": "Daily average particulate matter 2.5 µg/m³",
+        "unit": "µg/m³"
+      }'
+    ```
+
+    ```python httpx
+    import httpx
+
+    client = httpx.Client(base_url="http://localhost:8080")
+    domain_id = "6657a1f3e4b0c2a1d3f8e901"  # from previous step
+
+    indicator = client.post(
+        f"/indicators/{domain_id}/Air Quality/",
+        json={
+            "name": "PM2.5 Concentration",
+            "periodicity": "daily",
+            "favourites": 0,
+            "governance": False,
+            "description": "Daily average particulate matter 2.5 µg/m³",
+            "unit": "µg/m³"
+        }
+    ).json()
+
+    print(indicator["id"])
+    ```
+
+    </CodeGroup>
+
+    A successful response returns the full indicator object with a nested domain object:
+
+    ```json
+    {
+      "id": "6657a2b4e4b0c2a1d3f8e902",
+      "name": "PM2.5 Concentration",
+      "periodicity": "daily",
+      "favourites": 0,
+      "governance": false,
+      "description": "Daily average particulate matter 2.5 µg/m³",
+      "unit": "µg/m³",
+      "font": null,
+      "scale": null,
+      "carrying_capacity": null,
+      "domain": {
+        "id": "6657a1f3e4b0c2a1d3f8e901",
+        "name": "Environment",
+        "color": "#22c55e",
+        "image": "",
+        "icon": "",
+        "subdomains": ["Air Quality", "Water", "Biodiversity"]
+      },
+      "subdomain": "Air Quality",
+      "resources": []
+    }
+    ```
+  </Step>
+
+  <Step title="Verify data ingestion via RabbitMQ">
+    The service listens on the `resource_data` queue for time-series data published by external producers. When a message arrives, the data ingestor stores it as a raw segment in MongoDB, updates the `merged_indicators` collection, and clears the related Redis cache entries.
+
+    To test ingestion, publish a message to the `resource_data` queue using the RabbitMQ management UI at [http://localhost:15674](http://localhost:15674) (credentials: `guest` / `guest`):
+
+    ```json
+    {
+      "resource_id": "<your-resource-id>",
+      "data": [
+        {"x": "2024-01-15T00:00:00Z", "y": 12.4},
+        {"x": "2024-01-16T00:00:00Z", "y": 15.1},
+        {"x": "2024-01-17T00:00:00Z", "y": 9.8}
+      ]
+    }
+    ```
+
+    <Info>
+      A `resource_id` must be linked to an indicator via `POST /indicators/{indicator_id}/resources` before messages for that resource are processed. Messages with no matching indicator are acknowledged and discarded.
+    </Info>
+
+    The service also consumes the `resource_deleted` queue — when a resource is deleted, the service removes the associated data segments, re-merges remaining data, and invalidates the cache.
+  </Step>
+</Steps>

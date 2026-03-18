@@ -1,0 +1,43 @@
+---
+title: Health check
+description: Verify that the Indicator Service is running and reachable.
+---
+
+Returns a static message confirming the service is up. This endpoint is used by Docker Compose as the container health check target and does not perform any database or cache connectivity checks.
+
+## Response
+
+<ResponseField name="message" type="string" required>
+  Static greeting string confirming the service is running. Always returns `"Hello from indicator service!"`.
+</ResponseField>
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "https://api.example.com/health/"
+```
+
+```python Python
+import httpx
+
+client = httpx.AsyncClient(base_url="https://api.example.com")
+response = await client.get("/health/")
+response.raise_for_status()
+print(response.json())  # {"message": "Hello from indicator service!"}
+```
+
+</CodeGroup>
+
+### Example response
+
+```json 200
+{
+  "message": "Hello from indicator service!"
+}
+```
+
+<Note>
+  This endpoint only confirms the FastAPI application process is alive. It does not verify connectivity to MongoDB or Redis. For production readiness checks, consider implementing a dedicated deep health endpoint that tests downstream dependencies.
+</Note>

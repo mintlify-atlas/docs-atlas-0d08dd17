@@ -1,0 +1,191 @@
+---
+title: Get data points
+description: Retrieve time-series data points for an indicator with optional filtering, pagination, and aggregation.
+---
+
+Returns an array of `DataPoint` objects for the specified indicator. Supports date range filtering, sort order, pagination, and aggregation by time window.
+
+## Path parameters
+
+<ParamField path="indicator_id" type="string" required>
+  The indicator's unique identifier. Must be a valid MongoDB ObjectId (24-character hex string).
+</ParamField>
+
+## Query parameters
+
+<ParamField query="skip" type="integer" default="0">
+  Number of data points to skip. Minimum: `0`. Use with `limit` for pagination.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="100">
+  Maximum number of data points to return. Minimum: `1`, maximum: `10000`.
+</ParamField>
+
+<ParamField query="sort" type="string" default="asc">
+  Sort order for the x-axis values. Accepted values: `asc`, `desc`.
+</ParamField>
+
+<ParamField query="start_date" type="string">
+  Filter to data points at or after this datetime. ISO 8601 format (e.g., `2024-01-01T00:00:00Z`).
+</ParamField>
+
+<ParamField query="end_date" type="string">
+  Filter to data points at or before this datetime. ISO 8601 format (e.g., `2024-12-31T23:59:59Z`).
+</ParamField>
+
+<ParamField query="granularity" type="string" default="0">
+  Aggregation time window. Use `"0"` to return raw data with no aggregation.
+
+  | Value | Window |
+  |-------|--------|
+  | `0`   | No aggregation (raw points) |
+  | `1s`  | 1 second |
+  | `5m`  | 5 minutes |
+  | `1h`  | 1 hour |
+  | `1d`  | 1 day |
+  | `1w`  | 1 week |
+  | `1M`  | 1 month |
+  | `1y`  | 1 year |
+
+  Any positive integer combined with a unit suffix is valid (e.g., `15m`, `6h`, `3M`).
+</ParamField>
+
+<ParamField query="aggregator" type="string" default="last">
+  Aggregation method applied within each granularity window. Ignored when `granularity` is `"0"`.
+
+  | Value | Description |
+  |-------|-------------|
+  | `last` | Last value in the window |
+  | `first` | First value in the window |
+  | `sum` | Sum of all values |
+  | `avg` | Arithmetic mean |
+  | `median` | Median value |
+  | `max` | Maximum value |
+  | `min` | Minimum value |
+  | `count` | Number of data points in the window |
+  | `p{N}` | Nth percentile, where N is `0`–`100` (e.g., `p50`, `p95`, `p99`) |
+
+  <Note>
+    Percentile aggregation uses MongoDB's approximate percentile algorithm. For exact median, use `median` instead of `p50`.
+  </Note>
+</ParamField>
+
+## Response
+
+Returns an array of `DataPoint` objects.
+
+<ResponseField name="x" type="string | number" required>
+  The x-axis value. For time-series indicators this is an ISO 8601 datetime string. For numeric indicators this is a float.
+</ResponseField>
+
+<ResponseField name="y" type="number" required>
+  The measured value at point `x`.
+</ResponseField>
+
+### Response headers
+
+| Header | Description |
+|--------|-------------|
+| `X-Total-Count` | Number of data points returned in this response. |
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `400 Bad Request` | `indicator_id` is not a valid ObjectId, or `aggregator` value is not recognized. |
+
+## Examples
+
+<CodeGroup>
+
+```bash Raw data
+curl -X GET \
+  "https://api.example.com/indicators/64b1f2c3d4e5f6a7b8c9d0e1/data?limit=50&sort=asc" \
+  -H "Accept: application/json"
+```
+
+```bash With date range and granularity
+curl -X GET \
+  "https://api.example.com/indicators/64b1f2c3d4e5f6a7b8c9d0e1/data?start_date=2024-01-01T00:00:00Z&end_date=2024-03-31T23:59:59Z&granularity=1d&aggregator=avg" \
+  -H "Accept: application/json"
+```
+
+```bash Percentile aggregation
+curl -X GET \
+  "https://api.example.com/indicators/64b1f2c3d4e5f6a7b8c9d0e1/data?granularity=1w&aggregator=p95&limit=52" \
+  -H "Accept: application/json"
+```
+
+</CodeGroup>
+
+<CodeGroup>
+
+```python Raw data
+import httpx
+
+client = httpx.AsyncClient(base_url="https://api.example.com")
+response = await client.get(
+    "/indicators/64b1f2c3d4e5f6a7b8c9d0e1/data",
+    params={"limit": 50, "sort": "asc"},
+)
+response.raise_for_status()
+points = response.json()
+print(response.headers["X-Total-Count"])  # e.g. "50"
+```
+
+```python With date range and granularity
+import httpx
+
+client = httpx.AsyncClient(base_url="https://api.example.com")
+response = await client.get(
+    "/indicators/64b1f2c3d4e5f6a7b8c9d0e1/data",
+    params={
+        "start_date": "2024-01-01T00:00:00Z",
+        "end_date": "2024-03-31T23:59:59Z",
+        "granularity": "1d",
+        "aggregator": "avg",
+    },
+)
+response.raise_for_status()
+points = response.json()
+```
+
+```python Percentile aggregation
+import httpx
+
+client = httpx.AsyncClient(base_url="https://api.example.com")
+response = await client.get(
+    "/indicators/64b1f2c3d4e5f6a7b8c9d0e1/data",
+    params={"granularity": "1w", "aggregator": "p95", "limit": 52},
+)
+response.raise_for_status()
+points = response.json()
+```
+
+</CodeGroup>
+
+### Example response
+
+```json 200
+[
+  { "x": "2024-01-01T00:00:00", "y": 1423.5 },
+  { "x": "2024-02-01T00:00:00", "y": 1587.2 },
+  { "x": "2024-03-01T00:00:00", "y": 1349.8 }
+]
+```
+
+```json 400 Invalid aggregator
+{
+  "detail": "Invalid aggregator: p101. Valid options: ['last', 'first', 'sum', 'avg', 'median', 'max', 'min', 'count'] or percentiles (p0-p100)"
+}
+```
+
+```json 400 Invalid indicator ID
+{
+  "detail": "Invalid indicator ID"
+}
+```
+
+<Tip>
+  Results are served from a Redis cache when available. On repeated requests with the same parameters, responses are significantly faster. After a configurable number of cache misses, the full dataset for the given granularity and aggregator is pre-cached in the background.
+</Tip>

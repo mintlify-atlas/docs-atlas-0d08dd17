@@ -1,0 +1,206 @@
+---
+title: Export chart image
+description: Generate and download a PNG image of an indicator's chart with configurable styling, date range, and aggregation.
+---
+
+Renders the indicator's data as a chart and returns a binary PNG image. All chart configuration — type, theme, colors, granularity, and size — is provided in the request body.
+
+<Note>
+  Chart rendering uses Plotly with Kaleido and runs synchronously. For large datasets or complex charts, the request may take several seconds to complete. File cleanup is handled in a background task after the response is sent.
+</Note>
+
+## Path parameters
+
+<ParamField path="indicator_id" type="string" required>
+  The indicator's unique identifier. Must be a valid MongoDB ObjectId (24-character hex string).
+</ParamField>
+
+## Request body
+
+### Data parameters
+
+<ParamField body="granularity" type="string" default="0">
+  Aggregation time window for the chart data. Same values as the [data points endpoint](/api-reference/data/get-data-points): `"0"` (no aggregation), `"1s"`, `"5m"`, `"1h"`, `"1d"`, `"1w"`, `"1M"`, `"1y"`.
+</ParamField>
+
+<ParamField body="start_date" type="string">
+  Start of the date range to display. ISO 8601 format (e.g., `"2024-01-01T00:00:00Z"`).
+</ParamField>
+
+<ParamField body="end_date" type="string">
+  End of the date range to display. ISO 8601 format (e.g., `"2024-12-31T23:59:59Z"`).
+</ParamField>
+
+<ParamField body="series" type="array">
+  Optional pre-fetched series data. When omitted, data is fetched directly from the database.
+</ParamField>
+
+### Chart configuration
+
+<ParamField body="chart_type" type="string" default="line">
+  Chart rendering style. Accepted values:
+
+  | Value | Description |
+  |-------|-------------|
+  | `line` | Line chart |
+  | `area` | Area chart (filled) |
+  | `bar` | Bar chart |
+  | `column` | Column chart |
+  | `scatter` | Scatter plot |
+</ParamField>
+
+<ParamField body="xaxis_type" type="string" default="datetime">
+  Determines how x-axis values are interpreted and formatted.
+
+  | Value | Description |
+  |-------|-------------|
+  | `datetime` | Parse x values as ISO 8601 datetimes |
+  | `category` | Treat x values as discrete categories |
+  | `numeric` | Treat x values as continuous numbers |
+</ParamField>
+
+<ParamField body="title" type="string" default="">
+  Title text displayed above the chart.
+</ParamField>
+
+<ParamField body="show_legend" type="boolean" default="true">
+  Whether to render the chart legend.
+</ParamField>
+
+<ParamField body="logarithmic" type="integer">
+  When set, applies a logarithmic scale to the y-axis. Pass an integer representing the log base.
+</ParamField>
+
+### Visual styling
+
+<ParamField body="theme" type="string" default="light">
+  Chart color theme. `"light"` or `"dark"`.
+</ParamField>
+
+<ParamField body="colors" type="string[]">
+  Custom color palette as an array of CSS hex strings (e.g., `["#E74C3C", "#3498DB"]`). When omitted, the theme's default palette is used.
+</ParamField>
+
+<ParamField body="transparent_background" type="boolean" default="true">
+  When `true`, the exported PNG has a transparent background. Set to `false` to fill the background with the theme's background color.
+</ParamField>
+
+### Annotations
+
+<ParamField body="show_annotations" type="boolean" default="true">
+  Whether to overlay annotation lines from the indicator's stored annotations.
+</ParamField>
+
+<ParamField body="annotations" type="object">
+  Custom annotations configuration object passed directly to the chart renderer. Use this to provide annotations outside of those stored in the database.
+</ParamField>
+
+### Export dimensions
+
+<ParamField body="width" type="integer" default="800">
+  Output image width in pixels.
+</ParamField>
+
+<ParamField body="height" type="integer" default="400">
+  Output image height in pixels.
+</ParamField>
+
+## Response
+
+Returns the chart as a binary PNG image.
+
+| Header | Value |
+|--------|-------|
+| `Content-Type` | `image/png` |
+| `Content-Disposition` | `attachment; filename=indicator_{indicator_id}.png` |
+
+## Examples
+
+<CodeGroup>
+
+```bash Save to file
+curl -X POST \
+  "https://api.example.com/indicators/64b1f2c3d4e5f6a7b8c9d0e1/export/image" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "chart_type": "line",
+    "xaxis_type": "datetime",
+    "theme": "light",
+    "title": "Annual visitor arrivals",
+    "granularity": "1M",
+    "start_date": "2019-01-01T00:00:00Z",
+    "end_date": "2023-12-31T23:59:59Z",
+    "width": 1200,
+    "height": 600,
+    "transparent_background": false
+  }' \
+  --output indicator_chart.png
+```
+
+```bash Dark theme with custom colors
+curl -X POST \
+  "https://api.example.com/indicators/64b1f2c3d4e5f6a7b8c9d0e1/export/image" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "chart_type": "area",
+    "theme": "dark",
+    "colors": ["#00D8FF"],
+    "show_annotations": true,
+    "width": 1920,
+    "height": 1080
+  }' \
+  --output indicator_dark.png
+```
+
+</CodeGroup>
+
+<CodeGroup>
+
+```python Save to file
+import httpx
+
+client = httpx.AsyncClient(base_url="https://api.example.com")
+response = await client.post(
+    "/indicators/64b1f2c3d4e5f6a7b8c9d0e1/export/image",
+    json={
+        "chart_type": "line",
+        "xaxis_type": "datetime",
+        "theme": "light",
+        "title": "Annual visitor arrivals",
+        "granularity": "1M",
+        "start_date": "2019-01-01T00:00:00Z",
+        "end_date": "2023-12-31T23:59:59Z",
+        "width": 1200,
+        "height": 600,
+        "transparent_background": False,
+    },
+)
+response.raise_for_status()
+with open("indicator_chart.png", "wb") as f:
+    f.write(response.content)
+```
+
+```python Without annotations
+import httpx
+
+client = httpx.AsyncClient(base_url="https://api.example.com")
+response = await client.post(
+    "/indicators/64b1f2c3d4e5f6a7b8c9d0e1/export/image",
+    json={
+        "chart_type": "bar",
+        "xaxis_type": "datetime",
+        "show_annotations": False,
+        "show_legend": False,
+        "theme": "light",
+    },
+)
+response.raise_for_status()
+with open("chart_no_annotations.png", "wb") as f:
+    f.write(response.content)
+```
+
+</CodeGroup>
+
+<Tip>
+  To embed the exported image directly in a web page without saving to disk, read `response.content` into a `BytesIO` object or encode it as base64.
+</Tip>

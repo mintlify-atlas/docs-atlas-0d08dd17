@@ -1,0 +1,299 @@
+---
+title: Create domain
+description: Create a new domain, and optionally upload an icon or banner image for it.
+---
+
+## Create domain
+
+```
+POST /domains/
+```
+
+Creates a new domain and returns the full `Domain` object.
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  Display name of the domain.
+</ParamField>
+
+<ParamField body="color" type="string" required>
+  CSS color for the domain (e.g., `"#3B82F6"` or `"blue"`).
+</ParamField>
+
+<ParamField body="image" type="string" default='""'>
+  URL to a banner or representative image for the domain.
+</ParamField>
+
+<ParamField body="icon" type="string" default='""'>
+  URL to an icon image for the domain.
+</ParamField>
+
+<ParamField body="subdomains" type="string[]" required>
+  Ordered list of subdomain names to create within this domain. Pass an empty array if no subdomains are needed yet.
+</ParamField>
+
+### Response
+
+Returns the created `Domain` object.
+
+<ResponseField name="id" type="string" required>
+  ObjectId string of the newly created domain.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Display name of the domain.
+</ResponseField>
+
+<ResponseField name="color" type="string" required>
+  CSS color associated with the domain.
+</ResponseField>
+
+<ResponseField name="image" type="string">
+  Image URL. Empty string if not provided.
+</ResponseField>
+
+<ResponseField name="icon" type="string">
+  Icon URL. Empty string if not provided.
+</ResponseField>
+
+<ResponseField name="subdomains" type="string[]" required>
+  List of subdomain names for this domain.
+</ResponseField>
+
+### Examples
+
+<CodeGroup>
+
+```bash curl
+curl --request POST \
+  --url 'http://localhost:8080/domains/' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Tourism flows",
+    "color": "#3B82F6",
+    "image": "",
+    "icon": "",
+    "subdomains": ["Visitor volume", "Visitor spending", "Visitor origin"]
+  }'
+```
+
+```python Python (httpx)
+import httpx
+
+response = httpx.post(
+    "http://localhost:8080/domains/",
+    json={
+        "name": "Tourism flows",
+        "color": "#3B82F6",
+        "image": "",
+        "icon": "",
+        "subdomains": ["Visitor volume", "Visitor spending", "Visitor origin"],
+    },
+)
+response.raise_for_status()
+domain = response.json()
+```
+
+</CodeGroup>
+
+### Sample response
+
+```json 200
+{
+  "id": "64a1f2b3c4d5e6f7a8b9c0a1",
+  "name": "Tourism flows",
+  "color": "#3B82F6",
+  "image": "",
+  "icon": "",
+  "subdomains": ["Visitor volume", "Visitor spending", "Visitor origin"]
+}
+```
+
+---
+
+## Upload domain icon
+
+```
+POST /domains/{domain_id}/icon
+```
+
+Uploads an icon image for a domain. The file is proxied to the knowledge-base service, which stores it and returns a URL. The domain's `icon` field is then updated automatically.
+
+<Note>
+  This endpoint requires the knowledge-base service to be running at `http://knowledge-base:8080`. If the service is unavailable, the upload will fail and the domain's icon will not be updated.
+</Note>
+
+### Path parameters
+
+<ParamField path="domain_id" type="string" required>
+  ObjectId string of the domain. Returns `400` if not a valid ObjectId format.
+</ParamField>
+
+### Request body
+
+Send the file as `multipart/form-data`.
+
+<ParamField body="file" type="file" required>
+  The icon image file to upload.
+</ParamField>
+
+### Response
+
+<ResponseField name="icon" type="object" required>
+  Response from the knowledge-base service.
+  <Expandable title="Icon properties">
+    <ResponseField name="url" type="string" required>
+      Public URL of the uploaded icon.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="domain" type="object" required>
+  The updated `Domain` object with the new `icon` URL applied.
+</ResponseField>
+
+### Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `domain_id` is not a valid ObjectId format |
+| `404` | Domain with the given ID does not exist |
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request POST \
+  --url 'http://localhost:8080/domains/64a1f2b3c4d5e6f7a8b9c0a1/icon' \
+  --form 'file=@/path/to/icon.svg'
+```
+
+```python Python (httpx)
+import httpx
+
+domain_id = "64a1f2b3c4d5e6f7a8b9c0a1"
+
+with open("/path/to/icon.svg", "rb") as f:
+    response = httpx.post(
+        f"http://localhost:8080/domains/{domain_id}/icon",
+        files={"file": ("icon.svg", f, "image/svg+xml")},
+    )
+response.raise_for_status()
+result = response.json()
+```
+
+</CodeGroup>
+
+### Sample response
+
+```json 200
+{
+  "icon": {
+    "url": "https://cdn.example.com/icons/64a1f2b3c4d5e6f7a8b9c0a1-icon.svg"
+  },
+  "domain": {
+    "id": "64a1f2b3c4d5e6f7a8b9c0a1",
+    "name": "Tourism flows",
+    "color": "#3B82F6",
+    "image": "",
+    "icon": "https://cdn.example.com/icons/64a1f2b3c4d5e6f7a8b9c0a1-icon.svg",
+    "subdomains": ["Visitor volume", "Visitor spending", "Visitor origin"]
+  }
+}
+```
+
+---
+
+## Upload domain image
+
+```
+POST /domains/{domain_id}/image
+```
+
+Uploads a banner or representative image for a domain. The file is proxied to the knowledge-base service, which stores it and returns a URL. The domain's `image` field is then updated automatically.
+
+<Note>
+  This endpoint requires the knowledge-base service to be running at `http://knowledge-base:8080`. If the service is unavailable, the upload will fail and the domain's image will not be updated.
+</Note>
+
+### Path parameters
+
+<ParamField path="domain_id" type="string" required>
+  ObjectId string of the domain. Returns `400` if not a valid ObjectId format.
+</ParamField>
+
+### Request body
+
+Send the file as `multipart/form-data`.
+
+<ParamField body="file" type="file" required>
+  The image file to upload.
+</ParamField>
+
+### Response
+
+<ResponseField name="image" type="object" required>
+  Response from the knowledge-base service.
+  <Expandable title="Image properties">
+    <ResponseField name="url" type="string" required>
+      Public URL of the uploaded image.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="domain" type="object" required>
+  The updated `Domain` object with the new `image` URL applied.
+</ResponseField>
+
+### Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `domain_id` is not a valid ObjectId format |
+| `404` | Domain with the given ID does not exist |
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request POST \
+  --url 'http://localhost:8080/domains/64a1f2b3c4d5e6f7a8b9c0a1/image' \
+  --form 'file=@/path/to/banner.jpg'
+```
+
+```python Python (httpx)
+import httpx
+
+domain_id = "64a1f2b3c4d5e6f7a8b9c0a1"
+
+with open("/path/to/banner.jpg", "rb") as f:
+    response = httpx.post(
+        f"http://localhost:8080/domains/{domain_id}/image",
+        files={"file": ("banner.jpg", f, "image/jpeg")},
+    )
+response.raise_for_status()
+result = response.json()
+```
+
+</CodeGroup>
+
+### Sample response
+
+```json 200
+{
+  "image": {
+    "url": "https://cdn.example.com/domains/64a1f2b3c4d5e6f7a8b9c0a1-banner.jpg"
+  },
+  "domain": {
+    "id": "64a1f2b3c4d5e6f7a8b9c0a1",
+    "name": "Tourism flows",
+    "color": "#3B82F6",
+    "image": "https://cdn.example.com/domains/64a1f2b3c4d5e6f7a8b9c0a1-banner.jpg",
+    "icon": "",
+    "subdomains": ["Visitor volume", "Visitor spending", "Visitor origin"]
+  }
+}
+```

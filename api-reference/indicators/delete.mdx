@@ -1,0 +1,70 @@
+---
+title: Delete indicator
+description: Soft-delete an indicator by ID. Associated data segments are also removed.
+---
+
+## Endpoint
+
+```
+DELETE /indicators/{indicator_id}
+```
+
+Soft-deletes the indicator by setting its `deleted` flag to `true` in MongoDB. The record is no longer returned by any list, get, or search endpoints.
+
+<Warning>
+  Deleting an indicator also removes all data segments associated with it from MongoDB. This action cannot be undone through the API.
+</Warning>
+
+## Path parameters
+
+<ParamField path="indicator_id" type="string" required>
+  ObjectId string of the indicator to delete. Returns `400` if not a valid ObjectId.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string" required>
+  The ObjectId string of the deleted indicator.
+</ResponseField>
+
+<ResponseField name="deleted" type="boolean" required>
+  Always `true` on a successful delete.
+</ResponseField>
+
+## Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `indicator_id` is not a valid ObjectId format |
+| `404` | No indicator with the given ID exists |
+
+## Examples
+
+<CodeGroup>
+
+```bash curl
+curl --request DELETE \
+  --url 'http://localhost:8080/indicators/64a1f2b3c4d5e6f7a8b9c0d1'
+```
+
+```python Python (httpx)
+import httpx
+
+indicator_id = "64a1f2b3c4d5e6f7a8b9c0d1"
+response = httpx.delete(
+    f"http://localhost:8080/indicators/{indicator_id}"
+)
+response.raise_for_status()
+result = response.json()
+```
+
+</CodeGroup>
+
+### Sample response
+
+```json 200
+{
+  "id": "64a1f2b3c4d5e6f7a8b9c0d1",
+  "deleted": true
+}
+```

@@ -1,0 +1,368 @@
+---
+title: Update indicator
+description: Replace or partially update an indicator by ID, and manage its linked resources.
+---
+
+## Full replacement (PUT)
+
+```
+PUT /indicators/{indicator_id}
+```
+
+Replaces all updatable fields on the indicator. All required fields must be provided. Returns the updated `Indicator` object with the domain populated.
+
+### Path parameters
+
+<ParamField path="indicator_id" type="string" required>
+  ObjectId string of the indicator to update.
+</ParamField>
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  Display name of the indicator.
+</ParamField>
+
+<ParamField body="periodicity" type="string" required>
+  Measurement frequency.
+</ParamField>
+
+<ParamField body="favourites" type="integer" required>
+  Favourite count.
+</ParamField>
+
+<ParamField body="governance" type="boolean" required>
+  Governance classification flag.
+</ParamField>
+
+<ParamField body="domain" type="string" required>
+  ObjectId string of the domain to assign the indicator to. Must be an existing domain.
+</ParamField>
+
+<ParamField body="subdomain" type="string" required>
+  Subdomain name. Must exist in the specified domain's subdomains list.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Longer description.
+</ParamField>
+
+<ParamField body="font" type="string">
+  Data source attribution.
+</ParamField>
+
+<ParamField body="scale" type="string">
+  Measurement scale.
+</ParamField>
+
+<ParamField body="unit" type="string">
+  Unit of measurement.
+</ParamField>
+
+<ParamField body="carrying_capacity" type="string">
+  Carrying capacity description.
+</ParamField>
+
+### Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `indicator_id` is not a valid ObjectId format |
+| `400` | `domain` ID does not reference an existing domain |
+| `400` | `subdomain` is not in the specified domain's subdomains list |
+| `404` | No indicator with the given ID exists |
+| `422` | Request body is missing required fields or contains invalid types |
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request PUT \
+  --url 'http://localhost:8080/indicators/64a1f2b3c4d5e6f7a8b9c0d1' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Annual tourist arrivals",
+    "periodicity": "annual",
+    "favourites": 45,
+    "governance": false,
+    "domain": "64a1f2b3c4d5e6f7a8b9c0a1",
+    "subdomain": "Visitor volume",
+    "description": "Updated description for annual tourist arrivals.",
+    "font": "National Tourism Board",
+    "scale": "national",
+    "unit": "persons",
+    "carrying_capacity": null
+  }'
+```
+
+```python Python (httpx)
+import httpx
+
+indicator_id = "64a1f2b3c4d5e6f7a8b9c0d1"
+
+response = httpx.put(
+    f"http://localhost:8080/indicators/{indicator_id}",
+    json={
+        "name": "Annual tourist arrivals",
+        "periodicity": "annual",
+        "favourites": 45,
+        "governance": False,
+        "domain": "64a1f2b3c4d5e6f7a8b9c0a1",
+        "subdomain": "Visitor volume",
+        "description": "Updated description for annual tourist arrivals.",
+        "font": "National Tourism Board",
+        "scale": "national",
+        "unit": "persons",
+        "carrying_capacity": None,
+    },
+)
+response.raise_for_status()
+updated = response.json()
+```
+
+</CodeGroup>
+
+---
+
+## Partial update (PATCH)
+
+```
+PATCH /indicators/{indicator_id}
+```
+
+Updates only the fields provided in the request body. Omitted fields retain their current values. Returns the updated `Indicator` object with the domain populated.
+
+### Path parameters
+
+<ParamField path="indicator_id" type="string" required>
+  ObjectId string of the indicator to update.
+</ParamField>
+
+### Request body
+
+All fields are optional. Only fields present in the request body are written to the database.
+
+<ParamField body="name" type="string">
+  Display name.
+</ParamField>
+
+<ParamField body="periodicity" type="string">
+  Measurement frequency.
+</ParamField>
+
+<ParamField body="favourites" type="integer">
+  Favourite count.
+</ParamField>
+
+<ParamField body="governance" type="boolean">
+  Governance classification flag.
+</ParamField>
+
+<ParamField body="domain" type="string">
+  ObjectId string of the new domain. If provided alongside `subdomain`, the subdomain is validated against the new domain.
+</ParamField>
+
+<ParamField body="subdomain" type="string">
+  Subdomain name.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Longer description.
+</ParamField>
+
+<ParamField body="font" type="string">
+  Data source attribution.
+</ParamField>
+
+<ParamField body="scale" type="string">
+  Measurement scale.
+</ParamField>
+
+<ParamField body="unit" type="string">
+  Unit of measurement.
+</ParamField>
+
+<ParamField body="carrying_capacity" type="string">
+  Carrying capacity description.
+</ParamField>
+
+### Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `indicator_id` is not a valid ObjectId format |
+| `400` | `domain` ID does not reference an existing domain |
+| `400` | `subdomain` is not in the specified domain's subdomains list |
+| `404` | No indicator with the given ID exists |
+
+### Examples
+
+Update only the `favourites` count:
+
+<CodeGroup>
+
+```bash curl
+curl --request PATCH \
+  --url 'http://localhost:8080/indicators/64a1f2b3c4d5e6f7a8b9c0d1' \
+  --header 'Content-Type: application/json' \
+  --data '{"favourites": 50}'
+```
+
+```python Python (httpx)
+import httpx
+
+indicator_id = "64a1f2b3c4d5e6f7a8b9c0d1"
+
+response = httpx.patch(
+    f"http://localhost:8080/indicators/{indicator_id}",
+    json={"favourites": 50},
+)
+response.raise_for_status()
+updated = response.json()
+```
+
+</CodeGroup>
+
+Move an indicator to a different domain and subdomain:
+
+<CodeGroup>
+
+```bash curl
+curl --request PATCH \
+  --url 'http://localhost:8080/indicators/64a1f2b3c4d5e6f7a8b9c0d1' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "domain": "64a1f2b3c4d5e6f7a8b9c0a3",
+    "subdomain": "Visitor spending"
+  }'
+```
+
+```python Python (httpx)
+import httpx
+
+indicator_id = "64a1f2b3c4d5e6f7a8b9c0d1"
+
+response = httpx.patch(
+    f"http://localhost:8080/indicators/{indicator_id}",
+    json={
+        "domain": "64a1f2b3c4d5e6f7a8b9c0a3",
+        "subdomain": "Visitor spending",
+    },
+)
+response.raise_for_status()
+updated = response.json()
+```
+
+</CodeGroup>
+
+---
+
+## Link a resource
+
+```
+POST /indicators/{indicator_id}/resources
+```
+
+Associates a resource with an indicator. This operation is idempotent — linking the same resource ID a second time has no effect. Returns the updated full `Indicator` object.
+
+### Path parameters
+
+<ParamField path="indicator_id" type="string" required>
+  ObjectId string of the indicator.
+</ParamField>
+
+### Request body
+
+<ParamField body="resource_id" type="string" required>
+  ID string of the resource to link.
+</ParamField>
+
+### Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `indicator_id` is not a valid ObjectId format |
+| `404` | No indicator with the given ID exists |
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request POST \
+  --url 'http://localhost:8080/indicators/64a1f2b3c4d5e6f7a8b9c0d1/resources' \
+  --header 'Content-Type: application/json' \
+  --data '{"resource_id": "64a1f2b3c4d5e6f7a8b9c0b2"}'
+```
+
+```python Python (httpx)
+import httpx
+
+indicator_id = "64a1f2b3c4d5e6f7a8b9c0d1"
+
+response = httpx.post(
+    f"http://localhost:8080/indicators/{indicator_id}/resources",
+    json={"resource_id": "64a1f2b3c4d5e6f7a8b9c0b2"},
+)
+response.raise_for_status()
+updated_indicator = response.json()
+```
+
+</CodeGroup>
+
+---
+
+## Get resources
+
+```
+GET /indicators/{indicator_id}/resources
+```
+
+Returns the array of resource ID strings linked to an indicator.
+
+### Path parameters
+
+<ParamField path="indicator_id" type="string" required>
+  ObjectId string of the indicator.
+</ParamField>
+
+### Response
+
+An array of resource ID strings.
+
+```json 200
+[
+  "64a1f2b3c4d5e6f7a8b9c0b2",
+  "64a1f2b3c4d5e6f7a8b9c0b3"
+]
+```
+
+### Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `indicator_id` is not a valid ObjectId format |
+| `404` | No indicator with the given ID exists |
+
+### Example
+
+<CodeGroup>
+
+```bash curl
+curl --request GET \
+  --url 'http://localhost:8080/indicators/64a1f2b3c4d5e6f7a8b9c0d1/resources'
+```
+
+```python Python (httpx)
+import httpx
+
+indicator_id = "64a1f2b3c4d5e6f7a8b9c0d1"
+response = httpx.get(
+    f"http://localhost:8080/indicators/{indicator_id}/resources"
+)
+response.raise_for_status()
+resource_ids = response.json()  # list of strings
+```
+
+</CodeGroup>

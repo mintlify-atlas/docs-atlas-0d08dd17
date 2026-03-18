@@ -1,0 +1,84 @@
+---
+title: API reference overview
+description: Complete reference for the Indicator Service REST API — a FastAPI microservice for managing tourism indicators.
+---
+
+## Base URL
+
+```
+http://localhost:8080
+```
+
+## Authentication
+
+No authentication is required. All endpoints are publicly accessible.
+
+## Request and response format
+
+All request bodies must be JSON (`Content-Type: application/json`). All responses are JSON except for the chart export endpoint, which returns a PNG image (`image/png`).
+
+## Error format
+
+Errors are returned as JSON objects with a `detail` field:
+
+```json
+{
+  "detail": "Indicator not found"
+}
+```
+
+## HTTP status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Request succeeded |
+| `400 Bad Request` | Invalid ObjectId format or business logic validation failure |
+| `404 Not Found` | Requested resource does not exist |
+| `422 Unprocessable Entity` | Request body failed schema validation (FastAPI default) |
+
+## Pagination
+
+List endpoints accept `skip` and `limit` query parameters for cursor-based pagination.
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `skip` | integer | Number of records to skip. Minimum: `0`. Default: `0`. |
+| `limit` | integer | Maximum records to return. Default: `10`. |
+
+The maximum `limit` value differs by resource:
+- **Indicators**: max `50`
+- **Search**: max `20`
+- **Data segments**: max `10000`
+
+## Resource groups
+
+<CardGroup cols={2}>
+  <Card title="Indicators" icon="chart-line" href="/api-reference/indicators/list">
+    Create, read, update, delete, and search tourism indicators. Core resource of the service.
+  </Card>
+  <Card title="Domains" icon="folder-tree" href="/api-reference/domains/list">
+    Manage domains and subdomains that categorize indicators.
+  </Card>
+  <Card title="Data & Statistics" icon="database" href="/api-reference/data/get-data-points">
+    Upload and query time-series data segments associated with indicators.
+  </Card>
+  <Card title="Annotations" icon="tag" href="/api-reference/annotations/list">
+    Attach annotations to data points for context and commentary.
+  </Card>
+  <Card title="Export" icon="image" href="/api-reference/indicators/get">
+    Export indicator charts as PNG images with configurable styling.
+  </Card>
+  <Card title="Health" icon="heart-pulse" href="/api-reference/health">
+    Service version and health check endpoints.
+  </Card>
+</CardGroup>
+
+## ObjectId format
+
+All `id` fields and ID parameters use MongoDB ObjectId strings — 24-character lowercase hexadecimal strings.
+
+```
+507f1f77bcf86cd799439011
+```
+
+Passing a value that is not a valid ObjectId to an ID parameter returns `400 Bad Request`.

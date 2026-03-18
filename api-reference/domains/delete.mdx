@@ -1,0 +1,66 @@
+---
+title: Delete domain
+description: Soft-delete a domain and all of its indicators by ID.
+---
+
+## Endpoint
+
+```
+DELETE /domains/{domain_id}
+```
+
+Soft-deletes a domain by marking it as deleted in the database. The domain will no longer appear in any list or get responses.
+
+**Cascade behavior:** Deleting a domain also soft-deletes every indicator that belongs to that domain. Deleted indicators are removed from all list and get responses and cannot be recovered through the API.
+
+## Path parameters
+
+<ParamField path="domain_id" type="string" required>
+  ObjectId string of the domain to delete. Returns `400` if not a valid ObjectId format.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string" required>
+  ObjectId string of the deleted domain.
+</ResponseField>
+
+<ResponseField name="deleted" type="boolean" required>
+  Always `true` when the request succeeds.
+</ResponseField>
+
+## Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `domain_id` is not a valid ObjectId format |
+| `404` | No domain with the given ID exists |
+
+## Examples
+
+<CodeGroup>
+
+```bash curl
+curl --request DELETE \
+  --url 'http://localhost:8080/domains/64a1f2b3c4d5e6f7a8b9c0a1'
+```
+
+```python Python (httpx)
+import httpx
+
+domain_id = "64a1f2b3c4d5e6f7a8b9c0a1"
+response = httpx.delete(f"http://localhost:8080/domains/{domain_id}")
+response.raise_for_status()
+result = response.json()
+```
+
+</CodeGroup>
+
+### Sample response
+
+```json 200
+{
+  "id": "64a1f2b3c4d5e6f7a8b9c0a1",
+  "deleted": true
+}
+```

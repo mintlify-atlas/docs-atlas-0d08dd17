@@ -1,0 +1,99 @@
+---
+title: Get statistics
+description: Retrieve aggregate statistics for all data points belonging to an indicator.
+---
+
+Returns a single `IndicatorStatistics` object computed across all data points stored for the indicator. Statistics are cached in Redis and recomputed on cache expiry.
+
+## Path parameters
+
+<ParamField path="indicator_id" type="string" required>
+  The indicator's unique identifier. Must be a valid MongoDB ObjectId (24-character hex string).
+</ParamField>
+
+## Response
+
+<ResponseField name="count" type="integer" required>
+  Total number of data points stored for the indicator. Returns `0` if no data exists.
+</ResponseField>
+
+<ResponseField name="min_x" type="string | number | null">
+  The smallest x-axis value across all data points. For time-series indicators this is an ISO 8601 datetime string; for numeric indicators it is a float. `null` when `count` is `0`.
+</ResponseField>
+
+<ResponseField name="max_x" type="string | number | null">
+  The largest x-axis value across all data points. Same type rules as `min_x`. `null` when `count` is `0`.
+</ResponseField>
+
+<ResponseField name="avg_y" type="number | null">
+  Arithmetic mean of all `y` values. `null` when `count` is `0`.
+</ResponseField>
+
+<ResponseField name="min_y" type="number | null">
+  Minimum `y` value across all data points. `null` when `count` is `0`.
+</ResponseField>
+
+<ResponseField name="max_y" type="number | null">
+  Maximum `y` value across all data points. `null` when `count` is `0`.
+</ResponseField>
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `400 Bad Request` | `indicator_id` is not a valid ObjectId. |
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  "https://api.example.com/indicators/64b1f2c3d4e5f6a7b8c9d0e1/statistics" \
+  -H "Accept: application/json"
+```
+
+```python Python
+import httpx
+
+client = httpx.AsyncClient(base_url="https://api.example.com")
+response = await client.get(
+    "/indicators/64b1f2c3d4e5f6a7b8c9d0e1/statistics"
+)
+response.raise_for_status()
+stats = response.json()
+print(f"Total points: {stats['count']}")
+print(f"Y range: {stats['min_y']} – {stats['max_y']}")
+```
+
+</CodeGroup>
+
+### Example response — indicator with data
+
+```json 200
+{
+  "count": 3652,
+  "min_x": "2014-01-01T00:00:00",
+  "max_x": "2023-12-31T00:00:00",
+  "avg_y": 2341.87,
+  "min_y": 894.0,
+  "max_y": 4102.5
+}
+```
+
+### Example response — indicator with no data
+
+```json 200
+{
+  "count": 0,
+  "min_x": null,
+  "max_x": null,
+  "avg_y": null,
+  "min_y": null,
+  "max_y": null
+}
+```
+
+<Note>
+  Statistics are computed with a MongoDB aggregation pipeline and then cached in Redis. If you ingest new data points and immediately call this endpoint, you may receive stale statistics until the cache expires.
+</Note>

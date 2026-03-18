@@ -1,0 +1,222 @@
+---
+title: Update domain
+description: Replace or partially update a domain's fields using PUT or PATCH.
+---
+
+## Full update
+
+```
+PUT /domains/{domain_id}
+```
+
+Replaces all writable fields on the domain in a single operation. All required fields must be included in the request body.
+
+<Warning>
+  The `subdomains` field is replaced in its entirety. Any subdomain name not included in the new list will be removed from the domain. Indicators that belong to a removed subdomain are **not** automatically updated — they will retain a dangling subdomain reference and will no longer correspond to a valid subdomain on the domain.
+</Warning>
+
+### Path parameters
+
+<ParamField path="domain_id" type="string" required>
+  ObjectId string of the domain. Returns `400` if not a valid ObjectId format.
+</ParamField>
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  Display name of the domain.
+</ParamField>
+
+<ParamField body="color" type="string" required>
+  CSS color for the domain (e.g., `"#3B82F6"` or `"blue"`).
+</ParamField>
+
+<ParamField body="image" type="string" default='""'>
+  URL to a banner or representative image for the domain.
+</ParamField>
+
+<ParamField body="icon" type="string" default='""'>
+  URL to an icon image for the domain.
+</ParamField>
+
+<ParamField body="subdomains" type="string[]" required>
+  Complete list of subdomain names. This replaces the existing list.
+</ParamField>
+
+### Response
+
+Returns the updated `Domain` object.
+
+<ResponseField name="id" type="string" required>
+  ObjectId string of the domain.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Updated display name.
+</ResponseField>
+
+<ResponseField name="color" type="string" required>
+  Updated CSS color.
+</ResponseField>
+
+<ResponseField name="image" type="string">
+  Updated image URL.
+</ResponseField>
+
+<ResponseField name="icon" type="string">
+  Updated icon URL.
+</ResponseField>
+
+<ResponseField name="subdomains" type="string[]" required>
+  Updated list of subdomain names.
+</ResponseField>
+
+### Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `domain_id` is not a valid ObjectId format |
+| `404` | No domain with the given ID exists |
+
+### Examples
+
+<CodeGroup>
+
+```bash curl
+curl --request PUT \
+  --url 'http://localhost:8080/domains/64a1f2b3c4d5e6f7a8b9c0a1' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Tourism flows",
+    "color": "#2563EB",
+    "image": "https://cdn.example.com/domains/tourism-flows.jpg",
+    "icon": "https://cdn.example.com/icons/tourism-flows.svg",
+    "subdomains": ["Visitor volume", "Visitor spending"]
+  }'
+```
+
+```python Python (httpx)
+import httpx
+
+domain_id = "64a1f2b3c4d5e6f7a8b9c0a1"
+
+response = httpx.put(
+    f"http://localhost:8080/domains/{domain_id}",
+    json={
+        "name": "Tourism flows",
+        "color": "#2563EB",
+        "image": "https://cdn.example.com/domains/tourism-flows.jpg",
+        "icon": "https://cdn.example.com/icons/tourism-flows.svg",
+        "subdomains": ["Visitor volume", "Visitor spending"],
+    },
+)
+response.raise_for_status()
+domain = response.json()
+```
+
+</CodeGroup>
+
+### Sample response
+
+```json 200
+{
+  "id": "64a1f2b3c4d5e6f7a8b9c0a1",
+  "name": "Tourism flows",
+  "color": "#2563EB",
+  "image": "https://cdn.example.com/domains/tourism-flows.jpg",
+  "icon": "https://cdn.example.com/icons/tourism-flows.svg",
+  "subdomains": ["Visitor volume", "Visitor spending"]
+}
+```
+
+---
+
+## Partial update
+
+```
+PATCH /domains/{domain_id}
+```
+
+Updates only the fields provided in the request body. Omitted fields are left unchanged.
+
+### Path parameters
+
+<ParamField path="domain_id" type="string" required>
+  ObjectId string of the domain. Returns `400` if not a valid ObjectId format.
+</ParamField>
+
+### Request body
+
+All fields are optional. Only include fields you want to change.
+
+<ParamField body="name" type="string">
+  New display name for the domain.
+</ParamField>
+
+<ParamField body="color" type="string">
+  New CSS color for the domain.
+</ParamField>
+
+<ParamField body="image" type="string">
+  New image URL for the domain.
+</ParamField>
+
+<ParamField body="icon" type="string">
+  New icon URL for the domain.
+</ParamField>
+
+<ParamField body="subdomains" type="string[]">
+  New complete list of subdomain names. When provided, this replaces the existing list — the same subdomain removal caveats apply as with `PUT`.
+</ParamField>
+
+### Response
+
+Returns the updated `Domain` object with the same fields as the full update response.
+
+### Errors
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `domain_id` is not a valid ObjectId format |
+| `404` | No domain with the given ID exists |
+
+### Examples
+
+<CodeGroup>
+
+```bash curl
+curl --request PATCH \
+  --url 'http://localhost:8080/domains/64a1f2b3c4d5e6f7a8b9c0a1' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "color": "#7C3AED"
+  }'
+```
+
+```python Python (httpx)
+import httpx
+
+domain_id = "64a1f2b3c4d5e6f7a8b9c0a1"
+
+response = httpx.patch(
+    f"http://localhost:8080/domains/{domain_id}",
+    json={"color": "#7C3AED"},
+)
+response.raise_for_status()
+domain = response.json()
+```
+
+</CodeGroup>
+
+### Sample response
+
+```json 200
+{
+  "id": "64a1f2b3c4d5e6f7a8b9c0a1",
+  "name": "Tourism flows",
+  "color": "#7C3AED",
+  "image": "https://cdn.example.com/domains/tourism-flows.jpg",
+  "icon": "https://cdn.example.com/icons/tourism-flows.svg",
+  "subdomains": ["Visitor volume", "Visitor spending", "Visitor origin"]
+}
+```
