@@ -1,0 +1,127 @@
+{
+  "projectType": "api-service",
+  "projectName": "Indicator Service",
+  "projectDescription": "A FastAPI microservice for managing tourism indicators organized by domains and subdomains, with MongoDB persistence, Redis caching, and RabbitMQ-based data ingestion.",
+  "theme": "sequoia",
+  "primaryColor": "#1D6FA4",
+  "lightColor": "#E8F4FD",
+  "darkColor": "#0D3B5E",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment-variables",
+              "configuration/docker-deployment"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/domains-subdomains",
+              "concepts/indicators",
+              "concepts/data-ingestion",
+              "concepts/caching"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/overview"
+            ]
+          },
+          {
+            "group": "Indicators",
+            "pages": [
+              "api-reference/indicators/list",
+              "api-reference/indicators/create",
+              "api-reference/indicators/get",
+              "api-reference/indicators/update",
+              "api-reference/indicators/delete",
+              "api-reference/indicators/search"
+            ]
+          },
+          {
+            "group": "Domains",
+            "pages": [
+              "api-reference/domains/list",
+              "api-reference/domains/create",
+              "api-reference/domains/get",
+              "api-reference/domains/update",
+              "api-reference/domains/delete"
+            ]
+          },
+          {
+            "group": "Data & Statistics",
+            "pages": [
+              "api-reference/data/get-data-points",
+              "api-reference/data/get-statistics"
+            ]
+          },
+          {
+            "group": "Annotations",
+            "pages": [
+              "api-reference/annotations/list",
+              "api-reference/annotations/create",
+              "api-reference/annotations/update",
+              "api-reference/annotations/delete"
+            ]
+          },
+          {
+            "group": "Export & Health",
+            "pages": [
+              "api-reference/export/chart-image",
+              "api-reference/health"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "REST API for CRUD operations on tourism indicators organized by domains and subdomains",
+    "Time-series data ingestion via RabbitMQ message queue consumer",
+    "Redis caching layer with intelligent cache invalidation and miss-threshold promotion",
+    "Data aggregation with multiple methods (avg, sum, min, max, median, percentiles)",
+    "Chart/image export using Plotly and Kaleido for visual indicator representations",
+    "Annotations support for adding contextual notes to indicators",
+    "MongoDB persistence with async Motor driver",
+    "Full-text indicator search with filtering by domain, subdomain, and governance flags"
+  ],
+  "publicApiSurface": [
+    "GET /indicators/ — List all indicators with pagination and sorting",
+    "POST /indicators/{domain_id}/{subdomain_name}/ — Create a new indicator",
+    "GET /indicators/search — Full-text search with filters",
+    "GET /indicators/{indicator_id} — Get indicator by ID",
+    "PUT /indicators/{indicator_id} — Full update of an indicator",
+    "PATCH /indicators/{indicator_id} — Partial update of an indicator",
+    "DELETE /indicators/{indicator_id} — Delete an indicator",
+    "GET /indicators/{indicator_id}/data — Get time-series data points with aggregation",
+    "GET /indicators/{indicator_id}/statistics — Get statistical summary",
+    "GET /indicators/{indicator_id}/annotations — List annotations",
+    "POST /indicators/{indicator_id}/annotations — Create annotation",
+    "POST /indicators/{indicator_id}/export/image — Export chart as PNG",
+    "GET /domains/ — List all domains",
+    "POST /domains/ — Create a domain",
+    "GET /domains/{domain_id} — Get domain by ID",
+    "PUT /domains/{domain_id} — Update a domain",
+    "DELETE /domains/{domain_id} — Delete a domain",
+    "GET /health/ — Health check endpoint"
+  ]
+}
